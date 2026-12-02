@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
-from flask_login import login_user, logout_user, login_required
+from flask_login import login_user, logout_user, login_required, current_user
 from app.models import User
+from app.services.permissions import role_required
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -37,3 +38,27 @@ def logout():
     logout_user()
 
     return jsonify({"message": "Logout successful"}), 200
+
+@auth_bp.route("/profile", methods=["GET"])
+@role_required("admin", "employee")
+def profile():
+    return jsonify({
+        "id": current_user.id,
+        "username": current_user.username,
+        "role": current_user.role
+    }), 200
+
+
+@auth_bp.route("/admin/users", methods=["GET"])
+@role_required("admin")
+def get_users():
+    users = User.query.all()
+
+    return jsonify([
+        {
+            "id": user.id,
+            "username": user.username,
+            "role": user.role
+        }
+        for user in users
+    ]), 200
