@@ -1,7 +1,7 @@
 import pytest
-from app import create_app, db
+from app import create_app
 from app.config import TestConfig
-from app.models.user import User
+from app.models import db, User
 
 
 @pytest.fixture
@@ -10,9 +10,9 @@ def client():
 
     with app.app_context():
         user = User(
-            username="testuser",
-            email="test@example.com"
-        )
+         username="testuser",
+         role="employee"
+    )
         user.set_password("Test1234!")
 
         db.session.add(user)
@@ -89,8 +89,8 @@ def test_session_after_logout(client):
 
 def test_password_hashing():
     user = User(
-        username="testuser",
-        email="test@example.com"
+         username="testuser",
+         role="employee"
     )
     user.set_password("Test1234!")
 
@@ -106,3 +106,8 @@ def test_login_empty_credentials(client):
     })
 
     assert response.status_code == 400
+
+def test_login_invalid_json(client):
+    response = client.post("/api/login", json=["invalid"])
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "Invalid JSON data"

@@ -1,10 +1,9 @@
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from app.config import Config
+from app.models import db, User
 from app.routes.health import health_bp
 
-db = SQLAlchemy()
 login_manager = LoginManager()
 
 
@@ -15,7 +14,6 @@ def create_app(config_class=Config) -> Flask:
     db.init_app(app)
     login_manager.init_app(app)
 
-    from app.models.user import User
     from app.routes.auth import auth_bp
 
     @login_manager.user_loader

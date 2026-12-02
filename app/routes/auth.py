@@ -1,13 +1,16 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_user, logout_user, login_required
-from app.models.user import User
+from app.models import User
 
 auth_bp = Blueprint("auth", __name__)
 
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON data"}), 400
 
     username = data.get("username")
     password = data.get("password")
