@@ -85,3 +85,51 @@ def test_admin_endpoint_without_login(client):
 
     assert response.status_code == 401
     assert response.get_json()["error"] == "Authentication required"
+
+def test_employee_cannot_escalate_privileges(client):
+    response = client.post("/api/login", json={
+        "username": "employee",
+        "password": "Employee1234!",
+        "role": "admin"
+    })
+
+    assert response.status_code == 200
+
+    profile = client.get("/api/profile")
+
+    assert profile.status_code == 200
+    assert profile.get_json()["role"] == "employee"
+
+    response = client.get("/api/admin/users")
+
+    assert response.status_code == 403
+
+
+def test_unknown_role_access_denied(client):
+    with client.application.app_context():
+        user = User(username="unknownrole", role="unknown")
+        user.set_password("Test1234!")
+
+        db.session.add(user)
+        db.session.commit()
+
+    response = client.post("/api/login", json={
+        "username": "unknownrole",
+        "password": "Test1234!"
+    })
+
+    assert response.status_code == 200
+    assert client.get("/api/profile").status_code == 403
+    assert client.get("/api/admin/users").status_code == 403
+
+
+def test_admin_access_after_logout(client):
+    response = client.post("/api/login", json={
+        "username": "admin",
+        "password": "Admin1234!"
+    })
+
+    assert response.status_code == 200
+    assert client.get("/api/admin/users").status_code == 200
+    assert client.post("/api/logout").status_code == 200
+    assert client.get("/api/admin/users").status_code == 401
