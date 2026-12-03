@@ -143,3 +143,17 @@ def test_foreign_key_and_check_constraints(app_ctx):
     with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()
+
+
+def test_model_representations():
+    user = User(username="jan", role="admin")
+    category = Category(name="Napoje")
+    supplier = Supplier(name="Alfa")
+    product = Product(name="Woda", quantity=10)
+    movement = StockMovement(movement_type="IN", quantity=5)
+
+    assert repr(user) == "<User jan (admin)>"
+    assert repr(category) == "<Category Napoje>"
+    assert repr(supplier) == "<Supplier Alfa>"
+    assert repr(product) == "<Product Woda (qty=10)>"
+    assert repr(movement) == "<StockMovement IN qty=5>"
