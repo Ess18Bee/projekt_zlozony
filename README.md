@@ -67,6 +67,8 @@ erDiagram
         string note "NULL, uwagi do operacji"
         datetime created_at "NOT NULL"
     }
+```
+
 
 ## Instrukcja uruchomienia lokalnego
 
