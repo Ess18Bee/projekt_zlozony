@@ -19,12 +19,6 @@ class User(UserMixin, db.Model):
 
     movements = db.relationship("StockMovement", back_populates="user", lazy=True)
 
-    __table_args__ = (
-        db.CheckConstraint(
-            "role IN ('admin', 'employee')", name="check_user_role"
-        ),
-    )
-
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
 
