@@ -1,6 +1,6 @@
-
-from flask import Blueprint, render_template, redirect, url_for
+from flask import Blueprint, redirect, render_template, url_for
 from flask_login import current_user
+from app.services.product_service import get_all_products
 
 web_bp = Blueprint("web", __name__)
 
@@ -23,4 +23,5 @@ def login():
 def products():
     if not current_user.is_authenticated:
         return redirect(url_for("web.login"))
-    return render_template("products.html")
+    items = get_all_products()
+    return render_template("products.html", products=items)
