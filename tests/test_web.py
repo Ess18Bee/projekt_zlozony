@@ -55,7 +55,7 @@ def test_login_and_products_page(client):
     response = client.get("/products")
 
     assert response.status_code == 200
-    assert b"Witaj w StoreFlow!" in response.data
+    assert b"Stan magazynowy" in response.data
 
 
 def test_invalid_login(client):
