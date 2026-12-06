@@ -15,6 +15,7 @@ def create_app(config_class=Config) -> Flask:
     login_manager.init_app(app)
 
     from app.routes.auth import auth_bp
+    from app.routes.web import web_bp
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -26,5 +27,6 @@ def create_app(config_class=Config) -> Flask:
     # Rejestracja blueprintów
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(auth_bp, url_prefix="/api")
+    app.register_blueprint(web_bp)
 
     return app
