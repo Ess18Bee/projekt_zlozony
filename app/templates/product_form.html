@@ -95,51 +95,7 @@
                             </select>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="unit" class="form-label">
-                                    Jednostka miary *
-                                </label>
-                                <select class="form-select"
-                                        id="unit"
-                                        required>
-                                    <option value="szt.">szt.</option>
-                                    <option value="kg">kg</option>
-                                    <option value="l">l</option>
-                                    <option value="opak.">opak.</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <label for="min_quantity"
-                                       class="form-label">
-                                    Stan minimalny *
-                                </label>
-                                <input type="number"
-                                       class="form-control"
-                                       id="min_quantity"
-                                       min="0"
-                                       step="1"
-                                       value="0"
-                                       required>
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="quantity" class="form-label">
-                                Stan początkowy *
-                            </label>
-                            <input type="number"
-                                   class="form-control"
-                                   id="quantity"
-                                   min="0"
-                                   step="1"
-                                   value="0"
-                                   required>
-                            <div class="form-text">
-                                Ilość podaj jako liczbę całkowitą.
-                            </div>
-                        </div>
+                    
 
                         <div class="d-flex gap-2">
                             <button type="submit"
@@ -162,16 +118,62 @@
     </div>
 </main>
 
+
 <script>
 document.getElementById("productForm")
-    .addEventListener("submit", function(event) {
+    .addEventListener("submit", async function(event) {
         event.preventDefault();
 
         const message = document.getElementById("formMessage");
+        const button = document.getElementById("saveButton");
 
-        message.className = "alert alert-info";
-        message.textContent =
-            "Formularz jest gotowy. Zapis zostanie podłączony do API produktów.";
+        const product = {
+            name: document.getElementById("name").value.trim(),
+            sku: document.getElementById("sku").value.trim(),
+            category_id: Number(document.getElementById("category_id").value),
+            supplier_id: Number(document.getElementById("supplier_id").value)
+        };
+
+        message.className = "alert d-none";
+        button.disabled = true;
+
+        try {
+            const response = await fetch("/api/products", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(product)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                message.className = "alert alert-success";
+                message.textContent = "Produkt został dodany pomyślnie.";
+                window.location.href = "/products";
+            } else {
+                const errors = {
+                    "Product SKU already exists": "Produkt o takim kodzie SKU już istnieje.",
+                    "Category not found": "Wybrana kategoria nie istnieje.",
+                    "Supplier not found": "Wybrany dostawca nie istnieje.",
+                    "Product name is required": "Podaj nazwę produktu.",
+                    "Product SKU is required": "Podaj kod SKU produktu."
+                };
+
+                message.className = "alert alert-danger";
+                message.textContent =
+                    errors[result.error] ||
+                    result.error ||
+                    "Nie udało się dodać produktu.";
+            }
+        } catch (error) {
+            message.className = "alert alert-danger";
+            message.textContent = "Błąd połączenia z serwerem.";
+        } finally {
+            button.disabled = false;
+        }
     });
 </script>
 
