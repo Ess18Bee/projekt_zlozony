@@ -65,6 +65,7 @@ class Product(db.Model):
     quantity = db.Column(db.Integer, nullable=False, default=0)
     min_quantity = db.Column(db.Integer, nullable=False, default=0)
     unit = db.Column(db.String(20), nullable=False, default="szt.")
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
     category_id = db.Column(
         db.Integer, db.ForeignKey("categories.id"), nullable=False
     )
