@@ -27,9 +27,20 @@
                         Ładowanie danych użytkownika...
                     </p>
                 </div>
-                <span class="badge bg-secondary fs-6">
-                    Pozycji: {{ products|length }}
-                </span>
+               
+<div class="d-flex align-items-center gap-2">
+    {% if current_user.is_authenticated and current_user.role == "admin" %}
+    <a href="{{ url_for('web.product_new') }}"
+       class="btn btn-primary">
+        + Dodaj produkt
+    </a>
+    {% endif %}
+
+    <span class="badge bg-secondary fs-6">
+        Pozycji: {{ products|length }}
+    </span>
+</div>
+
             </div>
 
             <hr>
