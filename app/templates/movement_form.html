@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Przyjęcia i wydania – StoreFlow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/products">StoreFlow</a>
+        <a href="/products" class="btn btn-outline-light">
+            Wróć do produktów
+        </a>
+    </div>
+</nav>
+
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+
+                    <h1 class="h3 mb-2">Ruch magazynowy</h1>
+                    <p class="text-muted">
+                        Zarejestruj przyjęcie lub wydanie towaru.
+                    </p>
+
+                    <div id="formMessage"
+                         class="alert d-none"
+                         role="alert"></div>
+
+                    <form id="movementForm">
+
+                        <div class="mb-3">
+                            <label for="movementType" class="form-label">
+                                Rodzaj operacji *
+                            </label>
+                            <select id="movementType"
+                                    class="form-select"
+                                    required>
+                                <option value="in">
+                                    PZ – Przyjęcie towaru
+                                </option>
+                                <option value="out">
+                                    WZ – Wydanie towaru
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="productId" class="form-label">
+                                Produkt *
+                            </label>
+                            <select id="productId"
+                                    class="form-select"
+                                    required>
+                                <option value="">Wybierz produkt</option>
+                                {% for product in products %}
+                                <option value="{{ product.id }}"
+                                        data-stock="{{ product.quantity }}">
+                                    {{ product.name }} ({{ product.sku }})
+                                    – stan: {{ product.quantity }} {{ product.unit }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div id="stockInfo"
+                             class="alert alert-secondary d-none"></div>
+
+                        <div class="mb-3">
+                            <label for="quantity" class="form-label">
+                                Ilość *
+                            </label>
+                            <input type="number"
+                                   id="quantity"
+                                   class="form-control"
+                                   min="1"
+                                   step="1"
+                                   required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="note" class="form-label">
+                                Uwagi (opcjonalnie)
+                            </label>
+                            <textarea id="note"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="Np. dostawa od dostawcy, wydanie na sklep"></textarea>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit"
+                                    id="saveButton"
+                                    class="btn btn-primary">
+                                Zarejestruj PZ
+                            </button>
+
+                            <a href="/products"
+                               class="btn btn-outline-secondary">
+                                Anuluj
+                            </a>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+const form = document.getElementById("movementForm");
+const movementType = document.getElementById("movementType");
+const productSelect = document.getElementById("productId");
+const quantityInput = document.getElementById("quantity");
+const noteInput = document.getElementById("note");
+const stockInfo = document.getElementById("stockInfo");
+const formMessage = document.getElementById("formMessage");
+const saveButton = document.getElementById("saveButton");
+
+function updateForm() {
+    const isStockOut = movementType.value === "out";
+
+    saveButton.textContent = isStockOut
+        ? "Zarejestruj WZ"
+        : "Zarejestruj PZ";
+
+    saveButton.className = isStockOut
+        ? "btn btn-warning"
+        : "btn btn-primary";
+
+    const selected = productSelect.selectedOptions[0];
+
+    if (!selected || !selected.value) {
+        stockInfo.classList.add("d-none");
+        return;
+    }
+
+    const stock = Number(selected.dataset.stock);
+
+    stockInfo.textContent = "Aktualny stan magazynowy: " + stock;
+
+    stockInfo.classList.remove("d-none");
+
+    if (isStockOut) {
+        quantityInput.max = String(stock);
+    } else {
+        quantityInput.removeAttribute("max");
+    }
+}
+
+movementType.addEventListener("change", updateForm);
+productSelect.addEventListener("change", updateForm);
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    formMessage.className = "alert d-none";
+
+    const productId = Number(productSelect.value);
+    const quantity = Number(quantityInput.value);
+
+    if (!Number.isInteger(productId) || productId <= 0 ||
+        !Number.isInteger(quantity) || quantity <= 0) {
+        formMessage.className = "alert alert-danger";
+        formMessage.textContent = "Wybierz produkt i podaj poprawną ilość.";
+        return;
+    }
+
+    const endpoint = movementType.value === "in"
+        ? "/api/movements/in"
+        : "/api/movements/out";
+
+    saveButton.disabled = true;
+
+    try {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: quantity,
+                note: noteInput.value.trim()
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            formMessage.className = "alert alert-success";
+            formMessage.textContent = result.message ||
+                "Operacja została zarejestrowana.";
+
+            const selected = productSelect.selectedOptions[0];
+
+            if (selected && result.movement) {
+                selected.dataset.stock =
+                    String(result.movement.current_stock);
+
+                const currentStock = result.movement.current_stock;
+
+                selected.textContent = selected.textContent.replace(
+                    /stan:\s*\d+/,
+                    "stan: " + currentStock
+                );
+            }
+
+            quantityInput.value = "";
+            noteInput.value = "";
+            updateForm();
+        } else {
+            formMessage.className = "alert alert-danger";
+            formMessage.textContent = result.error ||
+                "Nie udało się zarejestrować operacji.";
+        }
+    } catch (error) {
+        formMessage.className = "alert alert-danger";
+        formMessage.textContent = "Błąd połączenia z serwerem.";
+    } finally {
+        saveButton.disabled = false;
+    }
+});
+
+updateForm();
+</script>
+
+</body>
+</html>

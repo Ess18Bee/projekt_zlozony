@@ -172,3 +172,50 @@ def test_admin_can_open_product_edit_form(client):
     assert b"editProductForm" in response.data
 
 
+def test_movement_form_requires_login(client):
+    response = client.get("/movements/new")
+
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_employee_can_open_movement_form(client):
+    response = client.post(
+        "/api/login",
+        json={
+            "username": "web_test",
+            "password": "Test1234!"
+        }
+    )
+    assert response.status_code == 200
+
+    response = client.get("/movements/new")
+
+    assert response.status_code == 200
+    assert b"movementForm" in response.data
+    assert b"/api/movements/in" in response.data
+    assert b"/api/movements/out" in response.data
+
+
+def test_admin_can_open_movement_form(client):
+    with client.application.app_context():
+        admin = User(username="movement_admin", role="admin")
+        admin.set_password("Test1234!")
+        db.session.add(admin)
+        db.session.commit()
+
+    response = client.post(
+        "/api/login",
+        json={
+            "username": "movement_admin",
+            "password": "Test1234!"
+        }
+    )
+    assert response.status_code == 200
+
+    response = client.get("/movements/new")
+
+    assert response.status_code == 200
+    assert b"movementForm" in response.data
+
+

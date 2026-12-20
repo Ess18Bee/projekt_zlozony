@@ -69,3 +69,17 @@ def product_edit(product_id):
         categories=categories,
         suppliers=suppliers,
     )
+
+
+@web_bp.route("/movements/new", methods=["GET"])
+def movement_new():
+    if not current_user.is_authenticated:
+        return redirect(url_for("web.login"))
+
+    products = get_all_products()
+
+    return render_template(
+        "movement_form.html",
+        products=products,
+    )
+
