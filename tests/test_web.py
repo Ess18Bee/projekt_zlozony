@@ -85,3 +85,48 @@ def test_logout_blocks_products(client):
     response = client.get("/products")
     assert response.status_code == 302
     assert "/login" in response.headers["Location"]
+
+
+
+def test_product_edit_requires_login(client):
+    response = client.get("/products/1/edit")
+
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_product_edit_forbidden_for_employee(client):
+    client.post(
+        "/api/login",
+        json={
+            "username": "web_test",
+            "password": "Test1234!"
+        }
+    )
+
+    response = client.get("/products/1/edit")
+
+    assert response.status_code == 403
+
+
+def test_product_edit_returns_404_for_missing_product(client):
+    from app.models import User
+
+    with client.application.app_context():
+        admin = User(username="web_admin", role="admin")
+        admin.set_password("Test1234!")
+        db.session.add(admin)
+        db.session.commit()
+
+    client.post(
+        "/api/login",
+        json={
+            "username": "web_admin",
+            "password": "Test1234!"
+        }
+    )
+
+    response = client.get("/products/99999/edit")
+
+    assert response.status_code == 404
+
