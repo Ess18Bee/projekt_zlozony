@@ -57,6 +57,9 @@
                             <th>Stan obecny</th>
                             <th>Próg min.</th>
                             <th>Status</th>
+                                {% if current_user.is_authenticated and current_user.role == "admin" %}
+                            <th>Akcje</th>
+                                {% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -74,9 +77,19 @@
                                 {% else %}
                                     <span class="badge bg-success">W normie</span>
                                 {% endif %}
+                            
                             </td>
+                            {% if current_user.is_authenticated and current_user.role == "admin" %}
+                            <td>
+                                <a href="/products/{{ product.id }}/edit"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Edytuj
+                                </a>
+                            </td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
+
                     </tbody>
                 </table>
             </div>

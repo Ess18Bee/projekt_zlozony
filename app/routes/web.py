@@ -1,7 +1,7 @@
 
 from flask import Blueprint, abort, redirect, render_template, url_for
 from flask_login import current_user
-from app.models import Category, Supplier
+from app.models import Category, Product, Supplier, db
 from app.services.product_service import get_all_products
 
 web_bp = Blueprint("web", __name__)
@@ -44,4 +44,28 @@ def product_new():
         "product_form.html",
         categories=categories,
         suppliers=suppliers
+    )
+
+
+@web_bp.route("/products/<int:product_id>/edit", methods=["GET"])
+def product_edit(product_id):
+    if not current_user.is_authenticated:
+        return redirect(url_for("web.login"))
+
+    if current_user.role != "admin":
+        abort(403)
+
+    product = db.session.get(Product, product_id)
+
+    if product is None or not product.is_active:
+        abort(404)
+
+    categories = Category.query.order_by(Category.name).all()
+    suppliers = Supplier.query.order_by(Supplier.name).all()
+
+    return render_template(
+        "product_edit.html",
+        product=product,
+        categories=categories,
+        suppliers=suppliers,
     )
