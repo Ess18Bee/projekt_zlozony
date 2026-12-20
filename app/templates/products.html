@@ -29,7 +29,13 @@
                 </div>
                
 <div class="d-flex align-items-center gap-2">
+    <a href="{{ url_for('web.movement_new') }}"
+      class="btn btn-success">
+        PZ / WZ
+    </a>
+    
     {% if current_user.is_authenticated and current_user.role == "admin" %}
+    
     <a href="{{ url_for('web.product_new') }}"
        class="btn btn-primary">
         + Dodaj produkt
